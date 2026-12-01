@@ -1,0 +1,31 @@
+{
+    "resources": {
+        "charge": {"id": "charge", "name": "Electrical charge", "unit": "kWh"},
+        "coolant": {"id": "coolant", "name": "Coolant", "unit": "liters"},
+        "data": {"id": "data", "name": "Data", "unit": "GB"}
+    },
+    "inventory": {"charge": 10, "coolant": 3},
+    "producers": {
+        "generator": {
+            "definition": {
+                "id": "generator",
+                "name": "Generator",
+                "recipe": {"outputs": {"charge": 4}},
+                "purchase_cost": {"charge": 5}
+            },
+            "state": {"owned": 1, "active": 1}
+        },
+        "server": {
+            "definition": {
+                "id": "server",
+                "name": "Server",
+                "recipe": {"inputs": {"charge": 2, "coolant": 1}, "outputs": {"data": 3}}
+            },
+            "state": {"owned": 1, "active": 1}
+        }
+    },
+    "goals": [
+        {"resource": "data", "kind": "production_rate", "target": 6, "priority": 2},
+        {"resource": "charge", "kind": "quantity", "target": 20, "priority": 2}
+    ]
+}

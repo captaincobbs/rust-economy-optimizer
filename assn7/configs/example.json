@@ -6,6 +6,10 @@
         "food": {"id": "food", "name": "Food", "unit": "units"},
         "gold": {"id": "gold", "name": "Gold", "unit": "coins"}
     },
+    "goals": [
+        {"resource": "wood", "kind": "quantity", "target": 100, "priority": 2},
+        {"resource": "food", "kind": "production_rate", "target": 8, "priority": 4}
+    ],
     "inventory": {
         "wood": 50,
         "stone": 25,
