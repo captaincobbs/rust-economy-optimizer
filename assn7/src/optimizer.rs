@@ -27,7 +27,7 @@ impl Optimizer for GreedyOptimizer {
 
         let mut recommendations = Vec::new();
 
-        for action in candidate_actions(economy) {
+        for action in candidate_actions(economy)? {
             let mut projected = economy.snapshot();
             execute_action(&mut projected, &action)?;
             advance(&mut projected, self.lookahead_ticks)?;
@@ -49,8 +49,9 @@ impl Optimizer for GreedyOptimizer {
     }
 }
 
-fn candidate_actions(economy: &Economy) -> Vec<Action> {
+fn candidate_actions(economy: &Economy) -> Result<Vec<Action>, EconomyError> {
     let mut actions = Vec::new();
+    let multiplier = economy.research_effects().purchase_multiplier;
     let mut producers: Vec<_> = economy.producers.iter().collect();
     producers.sort_by_key(|(identifier, _)| *identifier);
 
@@ -58,7 +59,7 @@ fn candidate_actions(economy: &Economy) -> Vec<Action> {
         if producer.state.owned < u32::MAX
             && economy
                 .inventory
-                .contains(&producer.definition.purchase_cost)
+                .contains(&producer.definition.purchase_cost.scaled(multiplier)?)
         {
             actions.push(Action::PurchaseProducer {
                 producer: identifier.clone(),
@@ -81,7 +82,17 @@ fn candidate_actions(economy: &Economy) -> Vec<Action> {
         }
     }
 
-    actions
+    let mut research: Vec<_> = economy.research.iter().collect();
+    research.sort_by_key(|(identifier, _)| *identifier);
+    for (identifier, project) in research {
+        if !project.completed && economy.inventory.contains(&project.cost) {
+            actions.push(Action::Research {
+                research: identifier.clone(),
+            });
+        }
+    }
+
+    Ok(actions)
 }
 
 #[cfg(test)]

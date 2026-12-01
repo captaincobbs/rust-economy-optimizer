@@ -8,6 +8,7 @@ pub enum Command {
     Producers,
     Consumers,
     Goals,
+    Research,
     Action(Action),
     Tick(u64),
     Recommend,
@@ -25,6 +26,10 @@ pub fn parse_command(line: &str) -> Result<Command, EconomyError> {
         ["producers"] => Command::Producers,
         ["consumers"] => Command::Consumers,
         ["goals"] => Command::Goals,
+        ["research"] => Command::Research,
+        ["research", identifier] => Command::Action(Action::Research {
+            research: (*identifier).into(),
+        }),
         ["recommend"] => Command::Recommend,
         ["help"] => Command::Help,
         ["exit"] => Command::Exit,

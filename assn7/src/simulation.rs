@@ -7,20 +7,26 @@ pub fn tick(economy: &mut Economy) -> Result<(), EconomyError> {
         .checked_add(1)
         .ok_or_else(|| EconomyError::InvalidArgument("Simulation time exceeds maximum".into()))?;
     let mut inventory = economy.inventory.clone();
+    let effects = economy.research_effects();
 
     let mut producers: Vec<_> = economy.producers.iter().collect();
     producers.sort_by_key(|(identifier, _)| *identifier);
 
     for (_, producer) in producers {
         let recipe = &producer.definition.recipe;
-        let count = affordable_count(&inventory, &recipe.inputs, producer.state.active);
+        let inputs = recipe.inputs.scaled(effects.input_multiplier)?;
+        let count = affordable_count(&inventory, &inputs, producer.state.active);
 
         if count == 0 {
             continue;
         }
 
-        inventory.withdraw(&recipe.inputs.scaled(f64::from(count))?)?;
-        inventory.deposit(&recipe.outputs.scaled(f64::from(count))?)?;
+        inventory.withdraw(&inputs.scaled(f64::from(count))?)?;
+        inventory.deposit(
+            &recipe
+                .outputs
+                .scaled(f64::from(count) * effects.output_multiplier)?,
+        )?;
     }
 
     let mut consumers: Vec<_> = economy.consumers.iter().collect();
@@ -37,8 +43,11 @@ pub fn tick(economy: &mut Economy) -> Result<(), EconomyError> {
             continue;
         }
 
-        let demand = &consumer.definition.demand;
-        let count = affordable_count(&inventory, demand, consumer.state.count);
+        let demand = consumer
+            .definition
+            .demand
+            .scaled(effects.demand_multiplier)?;
+        let count = affordable_count(&inventory, &demand, consumer.state.count);
         inventory.withdraw(&demand.scaled(f64::from(count))?)?;
     }
 

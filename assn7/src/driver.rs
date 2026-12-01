@@ -65,7 +65,12 @@ fn execute_command(
                 );
                 println!(
                     "  Cost: {}",
-                    format_inventory(&producer.definition.purchase_cost)
+                    format_inventory(
+                        &producer
+                            .definition
+                            .purchase_cost
+                            .scaled(economy.research_effects().purchase_multiplier)?
+                    )
                 );
                 println!(
                     "  Inputs: {}",
@@ -92,6 +97,27 @@ fn execute_command(
                     "  Demand: {}",
                     format_inventory(&consumer.definition.demand)
                 );
+            }
+        }
+        Command::Research => {
+            let mut research: Vec<_> = economy.research.iter().collect();
+            research.sort_by_key(|(identifier, _)| *identifier);
+            for (identifier, project) in research {
+                println!(
+                    "{identifier}: {} (completed: {})",
+                    project.name, project.completed
+                );
+                println!("  Cost: {}", format_inventory(&project.cost));
+                println!(
+                    "  Output x{}, input x{}, demand x{}, purchase x{}",
+                    project.effects.output_multiplier,
+                    project.effects.input_multiplier,
+                    project.effects.demand_multiplier,
+                    project.effects.purchase_multiplier
+                );
+            }
+            if economy.research.is_empty() {
+                println!("No research configured.");
             }
         }
         Command::Goals => {
@@ -142,9 +168,9 @@ fn execute_command(
             println!("Time: {}", economy.time);
         }
         Command::Help => println!(
-            "status | resources | producers | consumers | goals\n\
+            "status | resources | producers | consumers | goals | research\n\
              buy <producer> <count> | activate <producer> <count> | deactivate <producer> <count>\n\
-             tick <count> | recommend | auto <ticks> | help | exit"
+             research <identifier> | tick <count> | recommend | auto <ticks> | help | exit"
         ),
         Command::Exit => {}
     }
@@ -183,6 +209,7 @@ fn format_inventory(inventory: &Inventory) -> String {
 
 fn describe_action(action: &Action) -> String {
     match action {
+        Action::Research { research } => format!("research {research}"),
         Action::PurchaseProducer { producer, count } => format!("buy {producer} {count}"),
         Action::ActivateProducer { producer, count } => format!("activate {producer} {count}"),
         Action::DeactivateProducer { producer, count } => format!("deactivate {producer} {count}"),

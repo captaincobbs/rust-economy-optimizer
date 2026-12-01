@@ -22,6 +22,19 @@ pub fn parse_economy(contents: &str) -> Result<Economy, EconomyError> {
 fn validate_economy(economy: &Economy) -> Result<(), EconomyError> {
     validate_inventory(economy, &economy.inventory)?;
 
+    for research in economy.research.values() {
+        validate_inventory(economy, &research.cost)?;
+        let effects = research.effects;
+        for multiplier in [
+            effects.output_multiplier,
+            effects.input_multiplier,
+            effects.demand_multiplier,
+            effects.purchase_multiplier,
+        ] {
+            crate::domain::Quantity::new(multiplier)?;
+        }
+    }
+
     for goal in &economy.goals {
         if !economy.resources.contains_key(&goal.resource) {
             return Err(EconomyError::UnknownResource(goal.resource.clone()));

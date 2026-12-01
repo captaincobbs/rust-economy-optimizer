@@ -6,10 +6,13 @@ pub enum Action {
     PurchaseProducer { producer: ProducerId, count: u32 },
     ActivateProducer { producer: ProducerId, count: u32 },
     DeactivateProducer { producer: ProducerId, count: u32 },
+    Research { research: String },
 }
 
 pub fn execute_action(economy: &mut Economy, action: &Action) -> Result<(), EconomyError> {
+    let purchase_multiplier = economy.research_effects().purchase_multiplier;
     let (identifier, count) = match action {
+        Action::Research { research } => return complete_research(economy, research),
         Action::PurchaseProducer { producer, count }
         | Action::ActivateProducer { producer, count }
         | Action::DeactivateProducer { producer, count } => (producer, *count),
@@ -27,11 +30,15 @@ pub fn execute_action(economy: &mut Economy, action: &Action) -> Result<(), Econ
         .ok_or_else(|| EconomyError::UnknownProducer(identifier.clone()))?;
 
     match action {
+        Action::Research { .. } => unreachable!("Research handled above"),
         Action::PurchaseProducer { .. } => {
             let owned = producer.state.owned.checked_add(count).ok_or_else(|| {
                 EconomyError::InvalidArgument("Producer count exceeds maximum".into())
             })?;
-            let cost = producer.definition.purchase_cost.scaled(f64::from(count))?;
+            let cost = producer
+                .definition
+                .purchase_cost
+                .scaled(f64::from(count) * purchase_multiplier)?;
 
             economy.inventory.withdraw(&cost)?;
             producer.state.owned = owned;
@@ -57,6 +64,23 @@ pub fn execute_action(economy: &mut Economy, action: &Action) -> Result<(), Econ
         }
     }
 
+    Ok(())
+}
+
+fn complete_research(economy: &mut Economy, identifier: &str) -> Result<(), EconomyError> {
+    let research = economy
+        .research
+        .get_mut(identifier)
+        .ok_or_else(|| EconomyError::InvalidArgument(format!("Unknown research: {identifier}")))?;
+
+    if research.completed {
+        return Err(EconomyError::InvalidArgument(format!(
+            "Research already completed: {identifier}"
+        )));
+    }
+
+    economy.inventory.withdraw(&research.cost)?;
+    research.completed = true;
     Ok(())
 }
 

@@ -2,7 +2,8 @@ use serde::Deserialize;
 use std::collections::HashMap;
 
 use crate::domain::{
-    Consumer, ConsumerId, Inventory, Producer, ProducerId, Resource, ResourceGoal, ResourceId,
+    Consumer, ConsumerId, Inventory, Producer, ProducerId, Research, ResearchEffects, Resource,
+    ResourceGoal, ResourceId,
 };
 
 pub type SimulationTime = u64;
@@ -22,11 +23,27 @@ pub struct Economy {
     pub goals: Vec<ResourceGoal>,
     #[serde(default)]
     pub lookahead_ticks: u64,
+    #[serde(default)]
+    pub research: HashMap<String, Research>,
 }
 
 impl Economy {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn research_effects(&self) -> ResearchEffects {
+        let mut completed: Vec<_> = self
+            .research
+            .iter()
+            .filter(|(_, research)| research.completed)
+            .collect();
+        completed.sort_by_key(|(identifier, _)| *identifier);
+        completed
+            .iter()
+            .fold(ResearchEffects::default(), |effects, (_, research)| {
+                effects.combine(research.effects)
+            })
     }
 
     pub fn snapshot(&self) -> Self {

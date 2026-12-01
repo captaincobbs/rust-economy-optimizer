@@ -114,3 +114,19 @@ fn end_of_input_exits_successfully() {
     assert!(output.status.success());
     assert!(output.stderr.is_empty());
 }
+
+#[test]
+fn research_can_be_executed_from_terminal() {
+    let output = run_session(
+        "starcraft_inspired.json",
+        "research\nresearch automated_extraction\nresearch\nresearch automated_extraction\ntick 1\nstatus\nexit\n",
+    );
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    let errors = String::from_utf8(output.stderr).unwrap();
+    assert!(text.contains("automated_extraction: Automated extraction (completed: false)"));
+    assert!(text.contains("Executed: research automated_extraction"));
+    assert!(text.contains("automated_extraction: Automated extraction (completed: true)"));
+    assert!(errors.contains("Research already completed"));
+    assert!(text.contains("Time: 1"));
+}
