@@ -80,6 +80,25 @@ fn execute_command(
                     "  Outputs: {}",
                     format_inventory(&producer.definition.recipe.outputs)
                 );
+                if !producer.definition.purchase_grants.is_empty() {
+                    println!(
+                        "  Purchase grants: {}",
+                        format_inventory(&producer.definition.purchase_grants)
+                    );
+                }
+                if !producer.definition.activation_cost.is_empty() {
+                    println!(
+                        "  Activation reservation: {}",
+                        format_inventory(&producer.definition.activation_cost)
+                    );
+                }
+                if let Some(limit) = producer.definition.purchase_limit {
+                    println!("  Purchase limit: {limit}");
+                }
+                println!(
+                    "  Requirements met: {}",
+                    producer.definition.requirements.met(economy)
+                );
             }
         }
         Command::Consumers => {
@@ -115,10 +134,33 @@ fn execute_command(
                     project.effects.demand_multiplier,
                     project.effects.purchase_multiplier
                 );
+                if !project.resource_output_multipliers.is_empty() {
+                    println!(
+                        "  Resource output multipliers: {}",
+                        format_inventory(&project.resource_output_multipliers)
+                    );
+                }
+                println!("  Requirements met: {}", project.requirements.met(economy));
             }
             if economy.research.is_empty() {
                 println!("No research configured.");
             }
+        }
+        Command::SetGoal(goal) => {
+            if !economy.resources.contains_key(&goal.resource) {
+                return Err(EconomyError::UnknownResource(goal.resource));
+            }
+            economy.goals.retain(|existing| {
+                existing.resource != goal.resource || existing.kind != goal.kind
+            });
+            economy.goals.push(goal);
+            println!("Goal updated.");
+        }
+        Command::RemoveGoal(resource, kind) => {
+            economy
+                .goals
+                .retain(|goal| goal.resource != resource || goal.kind != kind);
+            println!("Goal removed.");
         }
         Command::Goals => {
             for goal in &economy.goals {
@@ -170,6 +212,7 @@ fn execute_command(
         Command::Help => println!(
             "status | resources | producers | consumers | goals | research\n\
              buy <producer> <count> | activate <producer> <count> | deactivate <producer> <count>\n\
+             goal set <resource> <quantity|production_rate> <target> <priority> | goal remove <resource> <kind>\n\
              research <identifier> | tick <count> | recommend | auto <ticks> | help | exit"
         ),
         Command::Exit => {}

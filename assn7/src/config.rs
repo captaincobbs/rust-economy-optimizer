@@ -24,6 +24,8 @@ fn validate_economy(economy: &Economy) -> Result<(), EconomyError> {
 
     for research in economy.research.values() {
         validate_inventory(economy, &research.cost)?;
+        validate_inventory(economy, &research.resource_output_multipliers)?;
+        validate_requirements(economy, &research.requirements)?;
         let effects = research.effects;
         for multiplier in [
             effects.output_multiplier,
@@ -63,6 +65,18 @@ fn validate_economy(economy: &Economy) -> Result<(), EconomyError> {
         }
 
         validate_inventory(economy, &producer.definition.purchase_cost)?;
+        validate_inventory(economy, &producer.definition.purchase_grants)?;
+        validate_inventory(economy, &producer.definition.activation_cost)?;
+        validate_requirements(economy, &producer.definition.requirements)?;
+        if producer
+            .definition
+            .purchase_limit
+            .is_some_and(|limit| producer.state.owned > limit)
+        {
+            return Err(EconomyError::InvalidDefinition(format!(
+                "Purchase limit exceeded: {identifier}"
+            )));
+        }
         validate_inventory(economy, &producer.definition.recipe.inputs)?;
         validate_inventory(economy, &producer.definition.recipe.outputs)?;
     }
@@ -77,6 +91,25 @@ fn validate_economy(economy: &Economy) -> Result<(), EconomyError> {
         validate_inventory(economy, &consumer.definition.demand)?;
     }
 
+    Ok(())
+}
+
+fn validate_requirements(
+    economy: &Economy,
+    requirements: &crate::domain::Requirements,
+) -> Result<(), EconomyError> {
+    for identifier in requirements.producers.keys() {
+        if !economy.producers.contains_key(identifier) {
+            return Err(EconomyError::UnknownProducer(identifier.clone()));
+        }
+    }
+    for identifier in &requirements.research {
+        if !economy.research.contains_key(identifier) {
+            return Err(EconomyError::InvalidDefinition(format!(
+                "Unknown research: {identifier}"
+            )));
+        }
+    }
     Ok(())
 }
 

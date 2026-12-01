@@ -46,6 +46,25 @@ impl Economy {
             })
     }
 
+    pub fn resource_output_multiplier(&self, resource: &str) -> f64 {
+        let mut projects: Vec<_> = self
+            .research
+            .iter()
+            .filter(|(_, project)| project.completed)
+            .collect();
+        projects.sort_by_key(|(identifier, _)| *identifier);
+        projects
+            .iter()
+            .filter_map(|(_, project)| {
+                project
+                    .resource_output_multipliers
+                    .iter()
+                    .find(|(identifier, _)| identifier.as_str() == resource)
+                    .map(|(_, multiplier)| multiplier.value())
+            })
+            .product()
+    }
+
     pub fn snapshot(&self) -> Self {
         self.clone()
     }

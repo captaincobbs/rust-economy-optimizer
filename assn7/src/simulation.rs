@@ -22,11 +22,12 @@ pub fn tick(economy: &mut Economy) -> Result<(), EconomyError> {
         }
 
         inventory.withdraw(&inputs.scaled(f64::from(count))?)?;
-        inventory.deposit(
-            &recipe
-                .outputs
-                .scaled(f64::from(count) * effects.output_multiplier)?,
-        )?;
+        for (resource, quantity) in recipe.outputs.iter() {
+            let multiplier = f64::from(count)
+                * effects.output_multiplier
+                * economy.resource_output_multiplier(resource);
+            inventory.add(resource, quantity.checked_mul(multiplier)?)?;
+        }
     }
 
     let mut consumers: Vec<_> = economy.consumers.iter().collect();

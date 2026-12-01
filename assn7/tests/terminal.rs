@@ -130,3 +130,21 @@ fn research_can_be_executed_from_terminal() {
     assert!(errors.contains("Research already completed"));
     assert!(text.contains("Time: 1"));
 }
+
+#[test]
+fn goals_can_change_during_session() {
+    let output = run_session(
+        "starcraft_inspired.json",
+        "goal set supply quantity 50 9\ngoals\nrecommend\ngoal remove supply quantity\ngoals\nexit\n",
+    );
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("Goal updated."));
+    assert_eq!(
+        text.matches("supply: quantity target 50 (priority 9)")
+            .count(),
+        1
+    );
+    assert!(text.contains("Goal removed."));
+}

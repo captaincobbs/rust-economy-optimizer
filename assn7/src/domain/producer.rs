@@ -1,4 +1,4 @@
-use crate::domain::{Inventory, Recipe};
+use crate::domain::{Inventory, Recipe, Requirements};
 
 use serde::Deserialize;
 
@@ -12,6 +12,14 @@ pub struct ProducerDefinition {
     pub recipe: Recipe,
     #[serde(default)]
     pub purchase_cost: Inventory,
+    #[serde(default)]
+    pub purchase_grants: Inventory,
+    #[serde(default)]
+    pub activation_cost: Inventory,
+    #[serde(default)]
+    pub requirements: Requirements,
+    #[serde(default)]
+    pub purchase_limit: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]

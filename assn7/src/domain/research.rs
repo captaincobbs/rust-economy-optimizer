@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::domain::Inventory;
+use crate::domain::{Inventory, Requirements};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Research {
@@ -11,6 +11,10 @@ pub struct Research {
     pub completed: bool,
     #[serde(default)]
     pub effects: ResearchEffects,
+    #[serde(default)]
+    pub requirements: Requirements,
+    #[serde(default)]
+    pub resource_output_multipliers: Inventory,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]

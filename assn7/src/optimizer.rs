@@ -29,7 +29,13 @@ impl Optimizer for GreedyOptimizer {
 
         for action in candidate_actions(economy)? {
             let mut projected = economy.snapshot();
-            execute_action(&mut projected, &action)?;
+            match execute_action(&mut projected, &action) {
+                Ok(()) => {}
+                Err(
+                    EconomyError::InvalidArgument(_) | EconomyError::InsufficientResources { .. },
+                ) => continue,
+                Err(error) => return Err(error),
+            }
             advance(&mut projected, self.lookahead_ticks)?;
 
             let predicted_deficit = evaluate(&projected)?;

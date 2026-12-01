@@ -1,13 +1,16 @@
 use crate::action::Action;
+use crate::domain::{GoalKind, Quantity, ResourceGoal};
 use crate::error::EconomyError;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Command {
     Status,
     Resources,
     Producers,
     Consumers,
     Goals,
+    SetGoal(ResourceGoal),
+    RemoveGoal(String, GoalKind),
     Research,
     Action(Action),
     Tick(u64),
@@ -26,6 +29,15 @@ pub fn parse_command(line: &str) -> Result<Command, EconomyError> {
         ["producers"] => Command::Producers,
         ["consumers"] => Command::Consumers,
         ["goals"] => Command::Goals,
+        ["goal", "set", resource, kind, target, priority] => Command::SetGoal(ResourceGoal {
+            resource: (*resource).into(),
+            kind: parse_kind(kind)?,
+            target: Quantity::new(parse_count(target)?)?,
+            priority: Quantity::new(parse_count(priority)?)?,
+        }),
+        ["goal", "remove", resource, kind] => {
+            Command::RemoveGoal((*resource).into(), parse_kind(kind)?)
+        }
         ["research"] => Command::Research,
         ["research", identifier] => Command::Action(Action::Research {
             research: (*identifier).into(),
@@ -55,6 +67,16 @@ pub fn parse_command(line: &str) -> Result<Command, EconomyError> {
     };
 
     Ok(command)
+}
+
+fn parse_kind(kind: &str) -> Result<GoalKind, EconomyError> {
+    match kind {
+        "quantity" => Ok(GoalKind::Quantity),
+        "production_rate" => Ok(GoalKind::ProductionRate),
+        _ => Err(EconomyError::InvalidArgument(format!(
+            "Unknown goal kind: {kind}"
+        ))),
+    }
 }
 
 fn parse_count<T: std::str::FromStr>(count: &str) -> Result<T, EconomyError> {

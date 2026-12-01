@@ -10,7 +10,6 @@ pub enum Action {
 }
 
 pub fn execute_action(economy: &mut Economy, action: &Action) -> Result<(), EconomyError> {
-    let purchase_multiplier = economy.research_effects().purchase_multiplier;
     let (identifier, count) = match action {
         Action::Research { research } => return complete_research(economy, research),
         Action::PurchaseProducer { producer, count }
@@ -26,51 +25,71 @@ pub fn execute_action(economy: &mut Economy, action: &Action) -> Result<(), Econ
 
     let producer = economy
         .producers
-        .get_mut(identifier)
+        .get(identifier)
         .ok_or_else(|| EconomyError::UnknownProducer(identifier.clone()))?;
+    let definition = &producer.definition;
+    let mut state = producer.state.clone();
+    let mut inventory = economy.inventory.clone();
+    let reservation = definition.activation_cost.scaled(f64::from(count))?;
 
     match action {
         Action::Research { .. } => unreachable!("Research handled above"),
         Action::PurchaseProducer { .. } => {
-            let owned = producer.state.owned.checked_add(count).ok_or_else(|| {
+            if !definition.requirements.met(economy) {
+                return Err(EconomyError::InvalidArgument(format!(
+                    "Requirements not met: {identifier}"
+                )));
+            }
+            let owned = state.owned.checked_add(count).ok_or_else(|| {
                 EconomyError::InvalidArgument("Producer count exceeds maximum".into())
             })?;
-            let cost = producer
-                .definition
+            if definition.purchase_limit.is_some_and(|limit| owned > limit) {
+                return Err(EconomyError::InvalidArgument(format!(
+                    "Purchase limit reached: {identifier}"
+                )));
+            }
+            let cost = definition
                 .purchase_cost
-                .scaled(f64::from(count) * purchase_multiplier)?;
-
-            economy.inventory.withdraw(&cost)?;
-            producer.state.owned = owned;
-            producer.state.active += count;
+                .scaled(f64::from(count) * economy.research_effects().purchase_multiplier)?;
+            inventory.withdraw(&cost)?;
+            inventory.withdraw(&reservation)?;
+            inventory.deposit(&definition.purchase_grants.scaled(f64::from(count))?)?;
+            state.owned = owned;
+            state.active += count;
         }
         Action::ActivateProducer { .. } => {
-            if count > producer.state.inactive() {
+            if count > state.inactive() {
                 return Err(EconomyError::InvalidArgument(format!(
                     "Not enough inactive {identifier} producers"
                 )));
             }
-
-            producer.state.active += count;
+            inventory.withdraw(&reservation)?;
+            state.active += count;
         }
         Action::DeactivateProducer { .. } => {
-            if count > producer.state.active {
+            if count > state.active {
                 return Err(EconomyError::InvalidArgument(format!(
                     "Not enough active {identifier} producers"
                 )));
             }
-
-            producer.state.active -= count;
+            inventory.deposit(&reservation)?;
+            state.active -= count;
         }
     }
 
+    economy.inventory = inventory;
+    economy
+        .producers
+        .get_mut(identifier)
+        .expect("Producer exists")
+        .state = state;
     Ok(())
 }
 
 fn complete_research(economy: &mut Economy, identifier: &str) -> Result<(), EconomyError> {
     let research = economy
         .research
-        .get_mut(identifier)
+        .get(identifier)
         .ok_or_else(|| EconomyError::InvalidArgument(format!("Unknown research: {identifier}")))?;
 
     if research.completed {
@@ -78,12 +97,20 @@ fn complete_research(economy: &mut Economy, identifier: &str) -> Result<(), Econ
             "Research already completed: {identifier}"
         )));
     }
+    if !research.requirements.met(economy) {
+        return Err(EconomyError::InvalidArgument(format!(
+            "Requirements not met: {identifier}"
+        )));
+    }
 
     economy.inventory.withdraw(&research.cost)?;
-    research.completed = true;
+    economy
+        .research
+        .get_mut(identifier)
+        .expect("Research exists")
+        .completed = true;
     Ok(())
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

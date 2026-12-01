@@ -5,8 +5,10 @@ pub mod inventory;
 pub mod producer;
 pub mod quantity;
 pub mod recipe;
+pub mod requirements;
 pub mod research;
 pub mod resource;
+pub use requirements::Requirements;
 
 pub use consumer::{Consumer, ConsumerDefinition, ConsumerId, ConsumerState};
 pub use economy::{Economy, SimulationTime};
