@@ -1,9 +1,11 @@
+use serde::Deserialize;
 use std::collections::HashMap;
 
 use crate::domain::{Quantity, ResourceId};
 use crate::error::EconomyError;
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(transparent)]
 pub struct Inventory {
     resources: HashMap<ResourceId, Quantity>,
 }

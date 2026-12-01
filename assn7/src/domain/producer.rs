@@ -1,17 +1,21 @@
 use crate::domain::{Inventory, Recipe};
 
+use serde::Deserialize;
+
 pub type ProducerId = String;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ProducerDefinition {
     pub id: ProducerId,
     pub name: String,
     pub description: Option<String>,
     pub recipe: Recipe,
+    #[serde(default)]
     pub purchase_cost: Inventory,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
 pub struct ProducerState {
     pub owned: u32,
     pub active: u32,
@@ -23,8 +27,9 @@ impl ProducerState {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Producer {
     pub definition: ProducerDefinition,
+    #[serde(default)]
     pub state: ProducerState,
 }

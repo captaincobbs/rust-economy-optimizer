@@ -10,6 +10,10 @@ pub enum EconomyError {
         available: f64,
     },
     UnknownResource(String),
+    ConfigurationRead(String),
+    ConfigurationParse(String),
+    InvalidArgument(String),
+    InvalidDefinition(String),
 }
 
 impl fmt::Display for EconomyError {
@@ -27,6 +31,18 @@ impl fmt::Display for EconomyError {
                     formatter,
                     "Insufficient {resource}: requires {required}, has {available}"
                 )
+            }
+            Self::ConfigurationRead(message) => {
+                write!(formatter, "Could not read configuration: {message}")
+            }
+            Self::ConfigurationParse(message) => {
+                write!(formatter, "Could not parse configuration: {message}")
+            }
+            Self::InvalidArgument(message) => {
+                write!(formatter, "Invalid argument: {message}")
+            }
+            Self::InvalidDefinition(message) => {
+                write!(formatter, "Invalid definition: {message}")
             }
             Self::UnknownResource(resource) => {
                 write!(formatter, "Unknown resource: {resource}")
