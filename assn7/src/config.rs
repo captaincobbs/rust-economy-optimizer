@@ -22,6 +22,12 @@ pub fn parse_economy(contents: &str) -> Result<Economy, EconomyError> {
 fn validate_economy(economy: &Economy) -> Result<(), EconomyError> {
     validate_inventory(economy, &economy.inventory)?;
 
+    for goal in &economy.goals {
+        if !economy.resources.contains_key(&goal.resource) {
+            return Err(EconomyError::UnknownResource(goal.resource.clone()));
+        }
+    }
+
     for (identifier, resource) in &economy.resources {
         if identifier != &resource.id {
             return Err(EconomyError::InvalidDefinition(format!(

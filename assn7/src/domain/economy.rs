@@ -1,7 +1,9 @@
 use serde::Deserialize;
 use std::collections::HashMap;
 
-use crate::domain::{Consumer, ConsumerId, Inventory, Producer, ProducerId, Resource, ResourceId};
+use crate::domain::{
+    Consumer, ConsumerId, Inventory, Producer, ProducerId, Resource, ResourceGoal, ResourceId,
+};
 
 pub type SimulationTime = u64;
 
@@ -16,6 +18,8 @@ pub struct Economy {
     pub consumers: HashMap<ConsumerId, Consumer>,
     #[serde(default)]
     pub time: SimulationTime,
+    #[serde(default)]
+    pub goals: Vec<ResourceGoal>,
 }
 
 impl Economy {
