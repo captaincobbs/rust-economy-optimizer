@@ -10,6 +10,7 @@ pub enum EconomyError {
         available: f64,
     },
     UnknownResource(String),
+    UnknownProducer(String),
     ConfigurationRead(String),
     ConfigurationParse(String),
     InvalidArgument(String),
@@ -43,6 +44,9 @@ impl fmt::Display for EconomyError {
             }
             Self::InvalidDefinition(message) => {
                 write!(formatter, "Invalid definition: {message}")
+            }
+            Self::UnknownProducer(producer) => {
+                write!(formatter, "Unknown producer: {producer}")
             }
             Self::UnknownResource(resource) => {
                 write!(formatter, "Unknown resource: {resource}")
