@@ -38,3 +38,28 @@ fn rejects_goals_for_unknown_resources() {
     );
     assert!(matches!(result, Err(EconomyError::UnknownResource(_))));
 }
+
+#[test]
+fn recommends_actions_in_an_unrelated_economy() {
+    use assn7::optimizer::{GreedyOptimizer, Optimizer};
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("configs/data_center.json");
+    let mut economy = load_economy(path).unwrap();
+    let optimizer = GreedyOptimizer {
+        lookahead_ticks: economy.lookahead_ticks,
+    };
+    let recommendations = optimizer.recommend(&economy).unwrap();
+
+    let best = &recommendations[0];
+    assert_eq!(
+        best.action,
+        Action::PurchaseProducer {
+            producer: "server".into(),
+            count: 1
+        }
+    );
+    assert_eq!(best.predicted_deficit, 1.0);
+    assert_eq!(best.improvement, 1.0);
+    execute_action(&mut economy, &best.action).unwrap();
+    assert_eq!(evaluate(&economy).unwrap(), best.predicted_deficit);
+}

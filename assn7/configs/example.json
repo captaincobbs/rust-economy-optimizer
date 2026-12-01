@@ -1,4 +1,5 @@
 {
+    "lookahead_ticks": 3,
     "resources": {
         "wood": {"id": "wood", "name": "Wood", "unit": "logs"},
         "stone": {"id": "stone", "name": "Stone", "unit": "blocks"},

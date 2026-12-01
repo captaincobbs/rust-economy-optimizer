@@ -41,7 +41,6 @@ mod tests {
     #[test]
     fn evaluates_quantity_and_rate_goals() {
         let economy = parse_economy(include_str!("../configs/example.json")).unwrap();
-        // Wood: 50 of 100, weight 2; food: net 4 of 8, weight 4.
         assert_eq!(evaluate(&economy).unwrap(), 3.0);
     }
 

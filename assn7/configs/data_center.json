@@ -1,4 +1,5 @@
 {
+    "lookahead_ticks": 0,
     "resources": {
         "charge": {"id": "charge", "name": "Electrical charge", "unit": "kWh"},
         "coolant": {"id": "coolant", "name": "Coolant", "unit": "liters"},

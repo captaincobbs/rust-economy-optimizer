@@ -20,6 +20,8 @@ pub struct Economy {
     pub time: SimulationTime,
     #[serde(default)]
     pub goals: Vec<ResourceGoal>,
+    #[serde(default)]
+    pub lookahead_ticks: u64,
 }
 
 impl Economy {
