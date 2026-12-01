@@ -1,0 +1,65 @@
+{
+    "resources": {
+        "wood": {"id": "wood", "name": "Wood", "unit": "logs"},
+        "stone": {"id": "stone", "name": "Stone", "unit": "blocks"},
+        "planks": {"id": "planks", "name": "Planks", "unit": "boards"},
+        "food": {"id": "food", "name": "Food", "unit": "units"},
+        "gold": {"id": "gold", "name": "Gold", "unit": "coins"}
+    },
+    "inventory": {
+        "wood": 50,
+        "stone": 25,
+        "food": 20,
+        "gold": 100
+    },
+    "producers": {
+        "lumber_camp": {
+            "definition": {
+                "id": "lumber_camp",
+                "name": "Lumber Camp",
+                "recipe": {"outputs": {"wood": 5}},
+                "purchase_cost": {"wood": 10, "gold": 15}
+            },
+            "state": {"owned": 1, "active": 1}
+        },
+        "quarry": {
+            "definition": {
+                "id": "quarry",
+                "name": "Quarry",
+                "recipe": {"outputs": {"stone": 3}},
+                "purchase_cost": {"wood": 15, "gold": 20}
+            }
+        },
+        "farm": {
+            "definition": {
+                "id": "farm",
+                "name": "Farm",
+                "recipe": {"outputs": {"food": 8}},
+                "purchase_cost": {"wood": 20, "gold": 10}
+            },
+            "state": {"owned": 1, "active": 1}
+        },
+        "sawmill": {
+            "definition": {
+                "id": "sawmill",
+                "name": "Sawmill",
+                "recipe": {
+                    "inputs": {"wood": 2},
+                    "outputs": {"planks": 5}
+                },
+                "purchase_cost": {"wood": 20, "stone": 10, "gold": 25}
+            }
+        }
+    },
+    "consumers": {
+        "population": {
+            "definition": {
+                "id": "population",
+                "name": "Population",
+                "demand": {"food": 2},
+                "priority": 100
+            },
+            "state": {"count": 2, "active": true}
+        }
+    }
+}
