@@ -1,0 +1,35 @@
+{
+    "lookahead_ticks": 6,
+    "resources": {
+        "gold": {"id": "gold", "name": "Gold", "unit": "coins"},
+        "lumber": {"id": "lumber", "name": "Lumber", "unit": "logs"},
+        "food": {"id": "food", "name": "Food reserves", "unit": "rations"},
+        "mana": {"id": "mana", "name": "Mana", "unit": "units"},
+        "equipment": {"id": "equipment", "name": "Equipment", "unit": "sets"}
+    },
+    "inventory": {"gold": 250, "lumber": 100, "food": 20, "mana": 10},
+    "producers": {
+        "gold_mine": {"definition": {"id": "gold_mine", "name": "Gold mine", "recipe": {"outputs": {"gold": 15}}, "purchase_cost": {"gold": 75, "food": 2}}, "state": {"owned": 3, "active": 3}},
+        "lumber_camp": {"definition": {"id": "lumber_camp", "name": "Lumber camp", "recipe": {"outputs": {"lumber": 10}}, "purchase_cost": {"gold": 60, "food": 2}}, "state": {"owned": 2, "active": 2}},
+        "farm": {"definition": {"id": "farm", "name": "Farm", "recipe": {"outputs": {"food": 6}}, "purchase_cost": {"gold": 80, "lumber": 30}}, "state": {"owned": 1, "active": 1}},
+        "arcane_well": {"definition": {"id": "arcane_well", "name": "Arcane well", "recipe": {"inputs": {"gold": 5}, "outputs": {"mana": 8}}, "purchase_cost": {"gold": 110, "lumber": 60}}},
+        "smithy": {"definition": {"id": "smithy", "name": "Smithy", "recipe": {"inputs": {"gold": 8, "lumber": 5}, "outputs": {"equipment": 3}}, "purchase_cost": {"gold": 140, "lumber": 70}}},
+        "ward_workshop": {"definition": {"id": "ward_workshop", "name": "Ward workshop", "recipe": {"inputs": {"mana": 4, "lumber": 5}, "outputs": {"equipment": 6}}, "purchase_cost": {"gold": 160, "lumber": 80, "mana": 10}}}
+    },
+    "consumers": {
+        "town": {"definition": {"id": "town", "name": "Town upkeep", "demand": {"food": 2, "gold": 3}, "priority": 100}, "state": {"count": 2, "active": true}},
+        "guild": {"definition": {"id": "guild", "name": "Guild upkeep", "demand": {"food": 2, "mana": 1}, "priority": 20}, "state": {"count": 1, "active": true}}
+    },
+    "research": {
+        "craftsmanship": {"name": "Master craftsmanship", "cost": {"gold": 180, "lumber": 90}, "effects": {"output_multiplier": 1.5}},
+        "conservation": {"name": "Material conservation", "cost": {"gold": 100, "mana": 20}, "effects": {"input_multiplier": 0.65}},
+        "public_works": {"name": "Public works", "cost": {"gold": 200, "lumber": 100}, "effects": {"demand_multiplier": 0.7, "purchase_multiplier": 0.8}},
+        "enchantment": {"name": "Enchantment", "cost": {"gold": 300, "mana": 50, "equipment": 10}, "effects": {"output_multiplier": 1.8}}
+    },
+    "goals": [
+        {"resource": "gold", "kind": "production_rate", "target": 60, "priority": 2},
+        {"resource": "food", "kind": "quantity", "target": 40, "priority": 3},
+        {"resource": "mana", "kind": "production_rate", "target": 10, "priority": 2},
+        {"resource": "equipment", "kind": "production_rate", "target": 12, "priority": 4}
+    ]
+}

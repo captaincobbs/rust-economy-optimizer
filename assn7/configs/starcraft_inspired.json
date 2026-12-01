@@ -1,0 +1,41 @@
+{
+    "lookahead_ticks": 5,
+    "resources": {
+        "minerals": {"id": "minerals", "name": "Minerals", "unit": "units"},
+        "gas": {"id": "gas", "name": "Gas", "unit": "units"},
+        "supply": {"id": "supply", "name": "Supply reserves", "unit": "units"}
+    },
+    "inventory": {"minerals": 150, "gas": 40, "supply": 10},
+    "producers": {
+        "mineral_worker": {
+            "definition": {"id": "mineral_worker", "name": "Mineral worker", "recipe": {"outputs": {"minerals": 8}}, "purchase_cost": {"minerals": 50, "supply": 1}},
+            "state": {"owned": 4, "active": 4}
+        },
+        "gas_worker": {
+            "definition": {"id": "gas_worker", "name": "Gas worker", "recipe": {"outputs": {"gas": 6}}, "purchase_cost": {"minerals": 50, "supply": 1}},
+            "state": {"owned": 1, "active": 1}
+        },
+        "supply_depot": {
+            "definition": {"id": "supply_depot", "name": "Supply depot", "recipe": {"outputs": {"supply": 2}}, "purchase_cost": {"minerals": 100}}
+        },
+        "refinery": {
+            "definition": {"id": "refinery", "name": "Advanced refinery", "recipe": {"inputs": {"minerals": 4}, "outputs": {"gas": 14}}, "purchase_cost": {"minerals": 120, "gas": 50}}
+        }
+    },
+    "consumers": {
+        "base_upkeep": {
+            "definition": {"id": "base_upkeep", "name": "Base upkeep", "demand": {"minerals": 5, "supply": 1}, "priority": 10},
+            "state": {"count": 1, "active": true}
+        }
+    },
+    "research": {
+        "automated_extraction": {"name": "Automated extraction", "cost": {"minerals": 100, "gas": 35}, "effects": {"output_multiplier": 1.6}},
+        "modular_construction": {"name": "Modular construction", "cost": {"minerals": 180, "gas": 60}, "effects": {"purchase_multiplier": 0.75}},
+        "efficient_logistics": {"name": "Efficient logistics", "cost": {"minerals": 90, "gas": 90}, "effects": {"input_multiplier": 0.5, "demand_multiplier": 0.75}}
+    },
+    "goals": [
+        {"resource": "minerals", "kind": "production_rate", "target": 65, "priority": 3},
+        {"resource": "gas", "kind": "production_rate", "target": 20, "priority": 3},
+        {"resource": "supply", "kind": "quantity", "target": 20, "priority": 1}
+    ]
+}

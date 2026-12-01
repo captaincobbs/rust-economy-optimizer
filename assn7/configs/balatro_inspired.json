@@ -1,0 +1,29 @@
+{
+    "lookahead_ticks": 4,
+    "resources": {
+        "money": {"id": "money", "name": "Money", "unit": "coins"},
+        "chips": {"id": "chips", "name": "Chips", "unit": "chips"},
+        "mult": {"id": "mult", "name": "Multiplier points", "unit": "points"}
+    },
+    "inventory": {"money": 18, "chips": 20, "mult": 2},
+    "producers": {
+        "base_hand": {"definition": {"id": "base_hand", "name": "Basic hand", "recipe": {"outputs": {"chips": 10, "mult": 1}}, "purchase_cost": {"money": 10}}, "state": {"owned": 1, "active": 1}},
+        "payout": {"definition": {"id": "payout", "name": "Round payout", "recipe": {"inputs": {"chips": 8, "mult": 1}, "outputs": {"money": 4}}, "purchase_cost": {"money": 8}}, "state": {"owned": 1, "active": 1}},
+        "chip_joker": {"definition": {"id": "chip_joker", "name": "Chip specialist", "recipe": {"outputs": {"chips": 18}}, "purchase_cost": {"money": 6}}},
+        "mult_joker": {"definition": {"id": "mult_joker", "name": "Multiplier specialist", "recipe": {"outputs": {"mult": 3}}, "purchase_cost": {"money": 7}}},
+        "combo_joker": {"definition": {"id": "combo_joker", "name": "Combo specialist", "recipe": {"inputs": {"mult": 2}, "outputs": {"chips": 35}}, "purchase_cost": {"money": 12}}},
+        "cash_joker": {"definition": {"id": "cash_joker", "name": "Cash specialist", "recipe": {"outputs": {"money": 3}}, "purchase_cost": {"money": 10}}},
+        "conversion_joker": {"definition": {"id": "conversion_joker", "name": "Conversion specialist", "recipe": {"inputs": {"chips": 15}, "outputs": {"mult": 5}}, "purchase_cost": {"money": 9}}}
+    },
+    "research": {
+        "foil": {"name": "Foil edition", "cost": {"money": 12}, "effects": {"output_multiplier": 1.25}},
+        "holographic": {"name": "Holographic edition", "cost": {"money": 20}, "effects": {"output_multiplier": 1.5}},
+        "discount": {"name": "Shop discount", "cost": {"money": 10}, "effects": {"purchase_multiplier": 0.7}},
+        "recycling": {"name": "Efficient scoring", "cost": {"money": 16}, "effects": {"input_multiplier": 0.5}}
+    },
+    "goals": [
+        {"resource": "money", "kind": "quantity", "target": 30, "priority": 2},
+        {"resource": "chips", "kind": "production_rate", "target": 60, "priority": 3},
+        {"resource": "mult", "kind": "production_rate", "target": 10, "priority": 4}
+    ]
+}
