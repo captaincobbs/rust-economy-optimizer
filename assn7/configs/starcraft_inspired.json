@@ -1,41 +1,48 @@
 {
-    "lookahead_ticks": 5,
+    "lookahead_ticks": 0,
     "resources": {
         "minerals": {"id": "minerals", "name": "Minerals", "unit": "units"},
         "gas": {"id": "gas", "name": "Gas", "unit": "units"},
-        "supply": {"id": "supply", "name": "Supply reserves", "unit": "units"}
+        "supply": {"id": "supply", "name": "Free supply", "unit": "slots"},
+        "workers": {"id": "workers", "name": "Unassigned workers", "unit": "workers"}
     },
-    "inventory": {"minerals": 150, "gas": 40, "supply": 10},
+    "inventory": {"minerals": 150, "gas": 40, "supply": 4, "workers": 1},
     "producers": {
+        "command_center": {
+            "definition": {"id": "command_center", "name": "Command center", "recipe": {"outputs": {}}, "purchase_cost": {"minerals": 400}, "purchase_grants": {"supply": 10}, "purchase_limit": 3},
+            "state": {"owned": 1, "active": 1}
+        },
+        "worker": {
+            "definition": {"id": "worker", "name": "Worker", "recipe": {"outputs": {}}, "purchase_cost": {"minerals": 50, "supply": 1}, "purchase_grants": {"workers": 1}, "requirements": {"producers": {"command_center": 1}}, "purchase_limit": 30},
+            "state": {"owned": 6, "active": 6}
+        },
         "mineral_worker": {
-            "definition": {"id": "mineral_worker", "name": "Mineral worker", "recipe": {"outputs": {"minerals": 8}}, "purchase_cost": {"minerals": 50, "supply": 1}},
+            "definition": {"id": "mineral_worker", "name": "Mineral assignment", "recipe": {"outputs": {"minerals": 8}}, "activation_cost": {"workers": 1}, "purchase_limit": 24},
             "state": {"owned": 4, "active": 4}
         },
         "gas_worker": {
-            "definition": {"id": "gas_worker", "name": "Gas worker", "recipe": {"outputs": {"gas": 6}}, "purchase_cost": {"minerals": 50, "supply": 1}},
+            "definition": {"id": "gas_worker", "name": "Gas assignment", "recipe": {"outputs": {"gas": 6}}, "activation_cost": {"workers": 1}, "requirements": {"producers": {"refinery": 1}}, "purchase_limit": 6},
             "state": {"owned": 1, "active": 1}
         },
         "supply_depot": {
-            "definition": {"id": "supply_depot", "name": "Supply depot", "recipe": {"outputs": {"supply": 2}}, "purchase_cost": {"minerals": 100}}
+            "definition": {"id": "supply_depot", "name": "Supply depot", "recipe": {"outputs": {}}, "purchase_cost": {"minerals": 100}, "purchase_grants": {"supply": 8}, "purchase_limit": 8}
         },
         "refinery": {
-            "definition": {"id": "refinery", "name": "Advanced refinery", "recipe": {"inputs": {"minerals": 4}, "outputs": {"gas": 14}}, "purchase_cost": {"minerals": 120, "gas": 50}}
-        }
-    },
-    "consumers": {
-        "base_upkeep": {
-            "definition": {"id": "base_upkeep", "name": "Base upkeep", "demand": {"minerals": 5, "supply": 1}, "priority": 10},
-            "state": {"count": 1, "active": true}
+            "definition": {"id": "refinery", "name": "Refinery", "recipe": {"outputs": {}}, "purchase_cost": {"minerals": 100}, "purchase_limit": 2},
+            "state": {"owned": 1, "active": 1}
+        },
+        "engineering_center": {
+            "definition": {"id": "engineering_center", "name": "Engineering center", "recipe": {"outputs": {}}, "purchase_cost": {"minerals": 125}, "requirements": {"producers": {"command_center": 1}}, "purchase_limit": 1}
         }
     },
     "research": {
         "automated_extraction": {"name": "Automated extraction", "cost": {"minerals": 100, "gas": 35}, "effects": {"output_multiplier": 1.6}},
-        "modular_construction": {"name": "Modular construction", "cost": {"minerals": 180, "gas": 60}, "effects": {"purchase_multiplier": 0.75}},
-        "efficient_logistics": {"name": "Efficient logistics", "cost": {"minerals": 90, "gas": 90}, "effects": {"input_multiplier": 0.5, "demand_multiplier": 0.75}}
+        "gas_efficiency": {"name": "Gas efficiency", "cost": {"minerals": 90, "gas": 20}, "resource_output_multipliers": {"gas": 1.5}, "requirements": {"producers": {"engineering_center": 1}}},
+        "advanced_extraction": {"name": "Advanced extraction", "cost": {"minerals": 150, "gas": 75}, "resource_output_multipliers": {"minerals": 1.25}, "requirements": {"research": ["automated_extraction"]}}
     },
     "goals": [
         {"resource": "minerals", "kind": "production_rate", "target": 65, "priority": 3},
         {"resource": "gas", "kind": "production_rate", "target": 20, "priority": 3},
-        {"resource": "supply", "kind": "quantity", "target": 20, "priority": 1}
+        {"resource": "supply", "kind": "quantity", "target": 12, "priority": 2}
     ]
 }
