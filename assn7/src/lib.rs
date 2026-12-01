@@ -1,6 +1,8 @@
 pub mod action;
+pub mod command;
 pub mod config;
 pub mod domain;
+pub mod driver;
 pub mod error;
 pub mod evaluation;
 pub mod optimizer;
