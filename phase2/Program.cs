@@ -1,0 +1,62 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+
+if (args.Length != 2)
+{
+    Console.Error.WriteLine("Invalid Args! Usage: SpatialBenchmark <spatial-score executable> <scenario.json>");
+    return 1;
+}
+
+try
+{
+    var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    string scenarioPath = Path.GetFullPath(args[1]);
+    var scenario = JsonSerializer.Deserialize<Scenario>(File.ReadAllText(scenarioPath), options)
+        ?? throw new InvalidDataException("Missing scenario");
+    int cellCount = checked(scenario.Rows * scenario.Columns);
+    var occupied = new HashSet<int>();
+    if (scenario.Rows <= 0 || scenario.Columns <= 0 || scenario.Pieces.Length > 64
+        || scenario.Fixed.Any(placement => placement.Cell < 0 || placement.Cell >= cellCount
+        || !occupied.Add(placement.Cell)) || scenario.Pieces.Length > cellCount - occupied.Count)
+    {
+        throw new InvalidDataException("Invalid dimensions, invalid placements, or more than 64 movable pieces");
+    }
+
+    int[] freeCells = Enumerable.Range(0, cellCount).Where(cell => !occupied.Contains(cell)).ToArray();
+    using var scorer = new RustScorer(Path.GetFullPath(args[0]), scenarioPath);
+    Console.WriteLine($"Scenario: {Path.GetFileNameWithoutExtension(scenarioPath)}");
+
+    ShowResult("Greedy", () => PlacementSearch.Greedy(freeCells, scenario.Pieces, scorer.Score));
+    ShowResult("Exhaustive", () => PlacementSearch.Exhaustive(freeCells, scenario.Pieces, scorer.Score));
+    return 0;
+}
+catch (Exception error) when (error is ArgumentException or IOException or InvalidDataException or JsonException
+    or InvalidOperationException or OverflowException or Win32Exception)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}
+
+static void ShowResult(string name, Func<SearchResult> search)
+{
+    var warmup = search();
+    var timings = new double[5];
+    for (int run = 0; run < timings.Length; run++)
+    {
+        long started = Stopwatch.GetTimestamp();
+        search();
+        timings[run] = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    }
+    Array.Sort(timings);
+    string cells = JsonSerializer.Serialize(warmup.Cells);
+    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name,-10} cells {cells} | deficit {warmup.Deficit:F2} | {warmup.Evaluations} score calls | {timings[timings.Length / 2]:F3} ms avg"));
+}
+
+sealed record Scenario(int Rows, int Columns, string[] Pieces)
+{
+    public FixedPlacement[] Fixed { get; init; } = [];
+}
+
+sealed record FixedPlacement(int Cell);

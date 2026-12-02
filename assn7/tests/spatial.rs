@@ -81,8 +81,7 @@ fn compares_greedy_and_exhaustive_on_the_orchard() {
         .unwrap(),
     );
 
-    // The bottom row is occupied. Only its middle tile contains a companion
-    // plant, represented by the kitchen template with its demand cleared.
+    // The bottom row is occupied. Only its middle tile contains a companion plant, represented by the kitchen template with its demand cleared.
     economy
         .consumers
         .get_mut("kitchen")
