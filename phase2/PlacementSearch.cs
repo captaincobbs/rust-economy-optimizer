@@ -79,6 +79,46 @@ static class PlacementSearch
         }
     }
 
+    public static SearchResult Beam(int[] freeCells, string[] pieces, Func<int[], double> score, int width)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        int evaluations = 0;
+        if (pieces.Length == 0)
+        {
+            return new SearchResult([], Evaluate([], score, ref evaluations), evaluations);
+        }
+
+        var frontier = new List<(int[] Cells, double Deficit)> { ([], 0) };
+        for (int depth = 0; depth < pieces.Length; depth++)
+        {
+            var equivalentPieces = Enumerable.Range(0, depth + 1).GroupBy(index => pieces[index]).ToArray();
+            var seen = new HashSet<string>();
+            var candidates = new List<(int[] Cells, double Deficit)>();
+            foreach (var layout in frontier)
+            {
+                foreach (int cell in freeCells)
+                {
+                    if (layout.Cells.Contains(cell))
+                    {
+                        continue;
+                    }
+
+                    int[] positions = [.. layout.Cells, cell];
+                    // Within each group, identical pieces may trade positions without changing the board.
+                    var canonicalCells = equivalentPieces.SelectMany(group => group.Select(index => positions[index]).Order());
+                    if (seen.Add(string.Join(",", canonicalCells)))
+                    {
+                        candidates.Add((positions, Evaluate(positions, score, ref evaluations)));
+                    }
+                }
+            }
+            frontier = candidates.OrderBy(layout => layout.Deficit).Take(width).ToList();
+        }
+
+        var best = frontier.First();
+        return new SearchResult(best.Cells, best.Deficit, evaluations);
+    }
+
     private static double Evaluate(int[] positions, Func<int[], double> score, ref int evaluations)
     {
         if (evaluations >= EvaluationLimit)
