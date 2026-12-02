@@ -1,5 +1,6 @@
 [package]
 name = "assn7"
+default-run = "assn7"
 version = "0.1.0"
 edition = "2024"
 

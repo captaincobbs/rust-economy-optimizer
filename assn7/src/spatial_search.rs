@@ -28,6 +28,21 @@ pub struct PlacementProblem<'a> {
 }
 
 impl PlacementProblem<'_> {
+    /// Scores a layout that places a prefix of the configured piece list.
+    pub fn score_positions(&self, positions: &[Position]) -> Result<f64, EconomyError> {
+        if positions.len() > self.pieces.len() {
+            return Err(EconomyError::InvalidArgument(
+                "Too many positions for the configured pieces".into(),
+            ));
+        }
+
+        let mut board = self.board.clone();
+        for (&position, &piece) in positions.iter().zip(self.pieces) {
+            board.place(position, piece.into())?;
+        }
+        self.deficit(&board)
+    }
+
     pub fn solve(&self, strategy: PlacementSearch) -> Result<PlacementResult, EconomyError> {
         if self.board.empty_positions().take(self.pieces.len()).count() < self.pieces.len() {
             return Err(EconomyError::InvalidArgument(
@@ -125,11 +140,21 @@ impl PlacementProblem<'_> {
             )));
         }
 
+        *evaluations += 1;
+        self.deficit(board)
+    }
+
+    fn deficit(&self, board: &Board) -> Result<f64, EconomyError> {
         let mut projected = project_layout(self.economy, self.spatial_entities, board, self.rules)?;
         let ticks = projected.lookahead_ticks;
         advance(&mut projected, ticks)?;
-        *evaluations += 1;
-        evaluate(&projected)
+        let deficit = evaluate(&projected)?;
+        if !deficit.is_finite() {
+            return Err(EconomyError::InvalidArgument(
+                "Layout deficit is not finite".into(),
+            ));
+        }
+        Ok(deficit)
     }
 }
 
