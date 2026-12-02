@@ -17,9 +17,13 @@ sealed class RustScorer : IDisposable
         process = Process.Start(options) ?? throw new InvalidOperationException("Could not start the Rust scorer");
     }
 
-    public double Score(int[] cells)
+    public double Score(int[] cells) => ScoreRequest(cells);
+
+    public double ScoreFill(string[] entities) => ScoreRequest(new { entities });
+
+    private double ScoreRequest<T>(T request)
     {
-        process.StandardInput.WriteLine(JsonSerializer.Serialize(cells));
+        process.StandardInput.WriteLine(JsonSerializer.Serialize(request));
         process.StandardInput.Flush();
         string response = process.StandardOutput.ReadLine()
             ?? throw new IOException("The Rust scorer exited without responding");

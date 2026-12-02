@@ -28,6 +28,29 @@ pub struct PlacementProblem<'a> {
 }
 
 impl PlacementProblem<'_> {
+    /// Scores one entity per open cell, in row-major order.
+    pub fn score_fill(&self, entities: &[String]) -> Result<f64, EconomyError> {
+        let positions: Vec<_> = self.board.empty_positions().collect();
+        if positions.len() != entities.len() {
+            return Err(EconomyError::InvalidArgument(format!(
+                "Fill requires {} entities, received {}",
+                positions.len(),
+                entities.len()
+            )));
+        }
+
+        let mut board = self.board.clone();
+        for (position, entity) in positions.into_iter().zip(entities) {
+            if !self.pieces.contains(&entity.as_str()) {
+                return Err(EconomyError::InvalidArgument(format!(
+                    "Entity is unavailable for fill: {entity}"
+                )));
+            }
+            board.place(position, entity.clone())?;
+        }
+        self.deficit(&board)
+    }
+
     /// Scores a layout that places a prefix of the configured piece list.
     pub fn score_positions(&self, positions: &[Position]) -> Result<f64, EconomyError> {
         if positions.len() > self.pieces.len() {

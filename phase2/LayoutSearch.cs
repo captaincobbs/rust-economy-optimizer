@@ -1,5 +1,70 @@
+sealed record FillResult(string[] Entities, double Deficit, int Evaluations);
+
 static class LayoutSearch
 {
+    public static FillResult Fill(int cellCount, string[] pieces, Func<string[], double> score, int budget, int seed)
+    {
+        var choices = pieces.Distinct(StringComparer.Ordinal).ToArray();
+        if (cellCount > 0 && choices.Length == 0)
+        {
+            throw new InvalidOperationException("Fill requires at least one entity type in pieces");
+        }
+
+        var random = new Random(seed);
+        string[] current = RandomFill();
+        double currentDeficit = score(current);
+        string[] best = current;
+        double bestDeficit = currentDeficit;
+        int evaluations = 1;
+        int attemptsWithoutImprovement = 0;
+        while (evaluations < budget && bestDeficit > 0 && cellCount > 0 && choices.Length > 1)
+        {
+            bool restart = attemptsWithoutImprovement >= Math.Max(32, cellCount);
+            string[] candidate = restart ? RandomFill() : (string[])current.Clone();
+            if (restart)
+            {
+                attemptsWithoutImprovement = 0;
+            }
+            else
+            {
+                int cell = random.Next(cellCount);
+                int other = random.Next(cellCount);
+                if (random.Next(2) == 0 && candidate[cell] != candidate[other])
+                {
+                    (candidate[cell], candidate[other]) = (candidate[other], candidate[cell]);
+                }
+                else
+                {
+                    int choice = random.Next(choices.Length - 1);
+                    if (choice >= Array.IndexOf(choices, candidate[cell]))
+                    {
+                        choice++;
+                    }
+                    candidate[cell] = choices[choice];
+                }
+            }
+
+            double candidateDeficit = score(candidate);
+            evaluations++;
+            attemptsWithoutImprovement = candidateDeficit < currentDeficit ? 0 : attemptsWithoutImprovement + 1;
+            if (restart || candidateDeficit <= currentDeficit)
+            {
+                current = candidate;
+                currentDeficit = candidateDeficit;
+            }
+            if (candidateDeficit < bestDeficit)
+            {
+                best = candidate;
+                bestDeficit = candidateDeficit;
+            }
+        }
+
+        return new FillResult(best, bestDeficit, evaluations);
+
+        string[] RandomFill() =>
+            Enumerable.Range(0, cellCount).Select(_ => choices[random.Next(choices.Length)]).ToArray();
+    }
+
     public static SearchResult Sample(int[] freeCells, int pieceCount, Func<int[], double> score, int budget, int seed)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(budget);

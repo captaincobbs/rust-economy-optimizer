@@ -1,0 +1,12 @@
+{
+  "economy": "farm-presentation-economy.json",
+  "rows": 10,
+  "columns": 10,
+  "pieces": ["tree", "mill", "kitchen"],
+  "fixed": [{"cell": 5, "entity": "companion"}],
+  "adjacency": {
+    "tree": {"tree": -0.7, "companion": 0.2},
+    "mill": {"tree": 0.5, "mill": -0.5},
+    "kitchen": {"mill": -0.5}
+  }
+}

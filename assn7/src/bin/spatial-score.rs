@@ -27,6 +27,13 @@ struct FixedPlacement {
     entity: String,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ScoreRequest {
+    Positions(Vec<usize>),
+    Fill { entities: Vec<String> },
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
@@ -57,9 +64,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         board.place(position(placement.cell)?, placement.entity.clone())?;
     }
     let pieces: Vec<_> = scenario.pieces.iter().map(String::as_str).collect();
-    if pieces.len() > cell_count - scenario.fixed.len() {
-        return Err("Not enough free cells for the configured pieces".into());
-    }
     let spatial_entities: Vec<_> = pieces
         .iter()
         .copied()
@@ -97,12 +101,16 @@ fn score_line(
     problem: &PlacementProblem<'_>,
     position: impl Fn(usize) -> Result<Position, EconomyError>,
 ) -> Result<f64, Box<dyn std::error::Error>> {
-    let cells: Vec<usize> = serde_json::from_str(line)?;
-    let positions = cells
-        .into_iter()
-        .map(position)
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(problem.score_positions(&positions)?)
+    match serde_json::from_str(line)? {
+        ScoreRequest::Positions(cells) => {
+            let positions = cells
+                .into_iter()
+                .map(position)
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(problem.score_positions(&positions)?)
+        }
+        ScoreRequest::Fill { entities } => Ok(problem.score_fill(&entities)?),
+    }
 }
 
 fn to_position(cell: usize, columns: usize, cell_count: usize) -> Result<Position, EconomyError> {

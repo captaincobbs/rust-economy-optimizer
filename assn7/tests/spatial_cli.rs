@@ -17,7 +17,12 @@ fn scorer_handles_multiple_queries_and_recovers_from_invalid_input() {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"[]\n[1]\n[1,0]\n[0,0]\n[3]\n[6]\n[0,1,2]\ninvalid\n[0,2]\n")
+        .write_all(
+            b"[]\n[1]\n[1,0]\n[0,0]\n[3]\n[6]\n[0,1,2]\ninvalid\n[0,2]\n\
+            {\"entities\":[\"tree\",\"tree\"]}\n\
+            {\"entities\":[\"tree\",\"companion\",\"tree\"]}\n\
+            {\"entities\":[\"tree\",\"tree\",\"tree\"]}\n",
+        )
         .unwrap();
 
     let output = process.wait_with_output().unwrap();
@@ -27,7 +32,7 @@ fn scorer_handles_multiple_queries_and_recovers_from_invalid_input() {
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(responses.len(), 9);
+    assert_eq!(responses.len(), 12);
     assert_eq!(responses[0]["deficit"], 1.0);
     assert_eq!(responses[1]["deficit"], 0.4);
     assert_eq!(responses[2]["deficit"], 0.5);
@@ -35,4 +40,7 @@ fn scorer_handles_multiple_queries_and_recovers_from_invalid_input() {
         assert!(response["error"].is_string());
     }
     assert_eq!(responses[8]["deficit"], 0.0);
+    assert!(responses[9]["error"].is_string());
+    assert!(responses[10]["error"].is_string());
+    assert!((responses[11]["deficit"].as_f64().unwrap() - 0.6).abs() < 1e-10);
 }

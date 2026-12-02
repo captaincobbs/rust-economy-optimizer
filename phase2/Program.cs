@@ -4,9 +4,12 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
-if (args.Length != 2)
+bool fill = args.Length >= 3 && args[2] == "--fill";
+int fillBudget = 3_000;
+if (args.Length != 2 && (!fill || args.Length > 4
+    || (args.Length == 4 && (!int.TryParse(args[3], out fillBudget) || fillBudget is < 1 or > 100_000))))
 {
-    Console.Error.WriteLine("Invalid Args! Usage: SpatialBenchmark <spatial-score executable> <scenario.json>");
+    Console.Error.WriteLine("Usage: SpatialBenchmark <spatial-score executable> <scenario.json> [--fill [score-budget]]");
     return 1;
 }
 
@@ -18,17 +21,34 @@ try
         ?? throw new InvalidDataException("Missing scenario");
     int cellCount = checked(scenario.Rows * scenario.Columns);
     var occupied = new HashSet<int>();
-    if (scenario.Rows <= 0 || scenario.Columns <= 0 || scenario.Pieces.Length > 64
+    if (scenario.Rows <= 0 || scenario.Columns <= 0
         || scenario.Fixed.Any(placement => placement.Cell < 0 || placement.Cell >= cellCount
-        || !occupied.Add(placement.Cell)) || scenario.Pieces.Length > cellCount - occupied.Count)
+        || !occupied.Add(placement.Cell)))
     {
-        throw new InvalidDataException("Invalid dimensions, invalid placements, or more than 64 movable pieces");
+        throw new InvalidDataException("Invalid board dimensions or fixed placements");
+    }
+    if (!fill && (scenario.Pieces.Length > 64 || scenario.Pieces.Length > cellCount - occupied.Count))
+    {
+        throw new InvalidDataException("Fixed-piece search requires at most 64 pieces and enough open cells");
     }
 
     int[] freeCells = Enumerable.Range(0, cellCount).Where(cell => !occupied.Contains(cell)).ToArray();
     using var scorer = new RustScorer(Path.GetFullPath(args[0]), scenarioPath);
     Console.OutputEncoding = Encoding.UTF8;
     Console.WriteLine($"Scenario: {Path.GetFileNameWithoutExtension(scenarioPath)}");
+    if (fill)
+    {
+        long started = Stopwatch.GetTimestamp();
+        var result = LayoutSearch.Fill(freeCells.Length, scenario.Pieces, scorer.ScoreFill, fillBudget, seed: 42);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"Fill | {freeCells.Length + occupied.Count}/{cellCount} occupied | deficit {result.Deficit:F3} | {result.Evaluations:N0} score calls | {Stopwatch.GetElapsedTime(started).TotalMilliseconds:F1} ms"));
+        var counts = result.Entities.GroupBy(entity => entity)
+            .Select(group => $"{group.Count()} {group.Key}");
+        Console.WriteLine("Placed: " + string.Join(", ", counts));
+        Console.WriteLine(result.Deficit == 0 ? "All goals met." : "Best layout found within the search budget.");
+        PrintLayout(scenario, freeCells, result.Entities);
+        return 0;
+    }
     Console.WriteLine("Starting grid (* fixed, · empty)");
     PrintLayout(scenario, []);
 
@@ -71,7 +91,7 @@ static void ShowResult(string name, Scenario scenario, Func<SearchResult> search
     PrintLayout(scenario, warmup.Cells);
 }
 
-static void PrintLayout(Scenario scenario, int[] placements)
+static void PrintLayout(Scenario scenario, int[] placements, string[]? entities = null)
 {
     var labels = Enumerable.Repeat("·", scenario.Rows * scenario.Columns).ToArray();
     foreach (var fixedPlacement in scenario.Fixed)
@@ -80,7 +100,7 @@ static void PrintLayout(Scenario scenario, int[] placements)
     }
     for (int index = 0; index < placements.Length; index++)
     {
-        labels[placements[index]] = scenario.Pieces[index];
+        labels[placements[index]] = (entities ?? scenario.Pieces)[index];
     }
 
     int width = Math.Max(3, labels.Max(label => label.Length));

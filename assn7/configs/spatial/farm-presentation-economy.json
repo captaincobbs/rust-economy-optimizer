@@ -1,0 +1,21 @@
+{
+  "resources": {
+    "fruit": {"id": "fruit", "name": "Fruit", "unit": "fruit"},
+    "meal": {"id": "meal", "name": "Meals", "unit": "meals"}
+  },
+  "producers": {
+    "tree": {"definition": {"id": "tree", "name": "Tree", "recipe": {"outputs": {"fruit": 10}}}},
+    "mill": {"definition": {"id": "mill", "name": "Mill", "recipe": {"outputs": {"meal": 8}}}},
+    "companion": {"definition": {"id": "companion", "name": "Companion plant", "recipe": {"outputs": {}}}}
+  },
+  "consumers": {
+    "kitchen": {
+      "definition": {"id": "kitchen", "name": "Kitchen", "demand": {"meal": 6}, "priority": 1},
+      "state": {"count": 0, "active": false}
+    }
+  },
+  "goals": [
+    {"resource": "fruit", "kind": "production_rate", "target": 450, "priority": 1},
+    {"resource": "meal", "kind": "production_rate", "target": 500, "priority": 2}
+  ]
+}
