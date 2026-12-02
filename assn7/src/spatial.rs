@@ -1,5 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use serde::Deserialize;
+
+use crate::domain::Economy;
 use crate::error::EconomyError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -13,6 +16,27 @@ pub struct Board {
     rows: usize,
     columns: usize,
     placements: HashMap<Position, String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(transparent)]
+pub struct AdjacencyRules(HashMap<String, HashMap<String, f64>>);
+
+impl AdjacencyRules {
+    pub fn multiplier_at(&self, board: &Board, position: Position) -> Option<f64> {
+        let entity = board.entity_at(position)?;
+        let Some(modifiers) = self.0.get(entity) else {
+            return Some(1.0);
+        };
+
+        let adjustment: f64 = board
+            .neighbors(position)
+            .filter_map(|neighbor| board.entity_at(neighbor))
+            .filter_map(|neighbor| modifiers.get(neighbor))
+            .sum();
+
+        Some((1.0 + adjustment).max(0.0))
+    }
 }
 
 impl Board {
@@ -68,6 +92,71 @@ impl Board {
     fn contains(&self, position: Position) -> bool {
         position.row < self.rows && position.column < self.columns
     }
+}
+
+pub fn project_layout(
+    economy: &Economy,
+    spatial_entities: &[&str],
+    board: &Board,
+    rules: &AdjacencyRules,
+) -> Result<Economy, EconomyError> {
+    let spatial_entities: HashSet<_> = spatial_entities.iter().copied().collect();
+    let mut projected = economy.snapshot();
+
+    for identifier in &spatial_entities {
+        match (
+            projected.producers.remove(*identifier),
+            projected.consumers.remove(*identifier),
+        ) {
+            (Some(_), None) | (None, Some(_)) => {}
+            _ => {
+                return Err(EconomyError::InvalidDefinition(format!(
+                    "Expected one producer or consumer template for spatial entity: {identifier}"
+                )));
+            }
+        }
+    }
+
+    for (&position, identifier) in &board.placements {
+        if !spatial_entities.contains(identifier.as_str()) {
+            return Err(EconomyError::InvalidArgument(format!(
+                "Entity is not a spatial template: {identifier}"
+            )));
+        }
+
+        let multiplier = rules.multiplier_at(board, position).unwrap_or(1.0);
+        let instance = format!("{identifier}@{},{}", position.row, position.column);
+        let collision = if let Some(template) = economy.producers.get(identifier) {
+            let mut producer = template.clone();
+            producer.definition.id = instance.clone();
+            producer.state.owned = 1;
+            producer.state.active = 1;
+            producer.definition.recipe.outputs =
+                producer.definition.recipe.outputs.scaled(multiplier)?;
+            projected
+                .producers
+                .insert(instance.clone(), producer)
+                .is_some()
+        } else {
+            let mut consumer = economy.consumers[identifier].clone();
+            consumer.definition.id = instance.clone();
+            consumer.state.count = 1;
+            consumer.state.active = true;
+            consumer.definition.demand = consumer.definition.demand.scaled(multiplier)?;
+            projected
+                .consumers
+                .insert(instance.clone(), consumer)
+                .is_some()
+        };
+
+        if collision {
+            return Err(EconomyError::InvalidDefinition(format!(
+                "Spatial instance identifier already exists: {instance}"
+            )));
+        }
+    }
+
+    Ok(projected)
 }
 
 #[cfg(test)]
