@@ -1,0 +1,12 @@
+{
+  "economy": "orchard-economy.json",
+  "rows": 2,
+  "columns": 3,
+  "pieces": ["tree", "tree"],
+  "fixed": [
+    {"cell": 3, "entity": "fence"},
+    {"cell": 4, "entity": "companion"},
+    {"cell": 5, "entity": "fence"}
+  ],
+  "adjacency": {"tree": {"tree": -0.6, "companion": 0.2}}
+}

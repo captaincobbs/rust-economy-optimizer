@@ -1,0 +1,9 @@
+{
+  "resources": {"fruit": {"id": "fruit", "name": "Fruit", "unit": "fruit"}},
+  "producers": {
+    "tree": {"definition": {"id": "tree", "name": "Tree", "recipe": {"outputs": {"fruit": 10}}}},
+    "fence": {"definition": {"id": "fence", "name": "Fence", "recipe": {"outputs": {}}}},
+    "companion": {"definition": {"id": "companion", "name": "Companion plant", "recipe": {"outputs": {}}}}
+  },
+  "goals": [{"resource": "fruit", "kind": "production_rate", "target": 20, "priority": 1}]
+}
