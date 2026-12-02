@@ -1,4 +1,4 @@
-sealed record SearchResult(int[] Cells, double Deficit, int Evaluations);
+sealed record SearchResult(int[] Cells, double Deficit, int Evaluations, int? BestFoundAt = null);
 
 static class PlacementSearch
 {
@@ -104,7 +104,7 @@ static class PlacementSearch
                     }
 
                     int[] positions = [.. layout.Cells, cell];
-                    // Within each group, identical pieces may trade positions without changing the board.
+                    // Identicial pieces can trade positions without consequences
                     var canonicalCells = equivalentPieces.SelectMany(group => group.Select(index => positions[index]).Order());
                     if (seen.Add(string.Join(",", canonicalCells)))
                     {

@@ -34,6 +34,12 @@ try
 
     ShowResult("Greedy", scenario, () => PlacementSearch.Greedy(freeCells, scenario.Pieces, scorer.Score));
     ShowResult("Beam (width 4)", scenario, () => PlacementSearch.Beam(freeCells, scenario.Pieces, scorer.Score, 4));
+    const int stochasticBudget = 150;
+    const int seed = 42;
+    ShowResult($"Random sampling (seed {seed})", scenario,
+        () => LayoutSearch.Sample(freeCells, scenario.Pieces.Length, scorer.Score, stochasticBudget, seed));
+    ShowResult($"Hill climbing with restarts (seed {seed})", scenario,
+        () => LayoutSearch.HillClimb(freeCells, scenario.Pieces, scorer.Score, stochasticBudget, seed));
     ShowResult("Exhaustive", scenario, () => PlacementSearch.Exhaustive(freeCells, scenario.Pieces, scorer.Score));
     return 0;
 }
@@ -58,6 +64,10 @@ static void ShowResult(string name, Scenario scenario, Func<SearchResult> search
     Console.WriteLine();
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
         $"{name} | deficit {warmup.Deficit:F3} | {warmup.Evaluations:N0} score calls | {timings[timings.Length / 2]:F3} ms median"));
+    if (warmup.BestFoundAt is int bestFoundAt)
+    {
+        Console.WriteLine($"Best layout first found on call {bestFoundAt}.");
+    }
     PrintLayout(scenario, warmup.Cells);
 }
 
