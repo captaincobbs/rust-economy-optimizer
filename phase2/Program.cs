@@ -83,7 +83,7 @@ static void ShowResult(string name, Scenario scenario, Func<SearchResult> search
     Array.Sort(timings);
     Console.WriteLine();
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-        $"{name} | deficit {warmup.Deficit:F3} | {warmup.Evaluations:N0} score calls | {timings[timings.Length / 2]:F3} ms median"));
+        $"{name} | deficit {warmup.Deficit:F3} | {warmup.Evaluations:N0} score calls | {timings[timings.Length / 2]:F3} ms average"));
     if (warmup.BestFoundAt is int bestFoundAt)
     {
         Console.WriteLine($"Best layout first found on call {bestFoundAt}.");
