@@ -7,3 +7,4 @@ pub mod error;
 pub mod evaluation;
 pub mod optimizer;
 pub mod simulation;
+pub mod spatial;
