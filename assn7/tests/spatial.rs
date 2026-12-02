@@ -68,3 +68,57 @@ fn adjacency_reduces_consumer_demand_and_keeps_unplaced_templates_inactive() {
     assert!(projected.producers.is_empty());
     assert!(projected.consumers.is_empty());
 }
+
+#[test]
+fn compares_greedy_and_exhaustive_on_the_orchard() {
+    use assn7::spatial_search::{PlacementProblem, PlacementSearch};
+
+    let mut economy = orchard();
+    economy.goals.push(
+        serde_json::from_str(
+            r#"{"resource":"fruit","kind":"production_rate","target":20,"priority":1}"#,
+        )
+        .unwrap(),
+    );
+
+    // The bottom row is occupied. Only its middle tile contains a companion
+    // plant, represented by the kitchen template with its demand cleared.
+    economy
+        .consumers
+        .get_mut("kitchen")
+        .unwrap()
+        .definition
+        .demand = Default::default();
+    let mut fence = economy.consumers["kitchen"].clone();
+    fence.definition.id = "fence".into();
+    economy.consumers.insert("fence".into(), fence);
+    let mut board = Board::new(2, 3).unwrap();
+    for (column, entity) in ["fence", "kitchen", "fence"].into_iter().enumerate() {
+        board
+            .place(Position { row: 1, column }, entity.into())
+            .unwrap();
+    }
+    let rules = serde_json::from_str(r#"{"tree":{"tree":-0.6,"kitchen":0.2}}"#).unwrap();
+    let problem = PlacementProblem {
+        economy: &economy,
+        spatial_entities: &["tree", "kitchen", "fence"],
+        rules: &rules,
+        board: &board,
+        pieces: &["tree", "tree"],
+    };
+
+    for (strategy, positions, deficit, evaluations) in [
+        (PlacementSearch::Greedy, [cell(1), cell(0)], 0.5, 5),
+        (PlacementSearch::Exhaustive, [cell(0), cell(2)], 0.0, 3),
+    ] {
+        let result = problem.solve(strategy).unwrap();
+        println!(
+            "{strategy:?}: {:?}, deficit {:.2}, {} score evaluations",
+            result.positions, result.deficit, result.evaluations
+        );
+        assert_eq!(result.positions, positions);
+        assert!((result.deficit - deficit).abs() < 1e-10);
+        assert_eq!(result.evaluations, evaluations);
+    }
+    assert_eq!(board.empty_positions().count(), 3);
+}

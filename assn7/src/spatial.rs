@@ -5,7 +5,7 @@ use serde::Deserialize;
 use crate::domain::Economy;
 use crate::error::EconomyError;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Position {
     pub row: usize,
     pub column: usize,
@@ -74,6 +74,12 @@ impl Board {
 
     pub fn entity_at(&self, position: Position) -> Option<&str> {
         self.placements.get(&position).map(String::as_str)
+    }
+
+    pub fn empty_positions(&self) -> impl Iterator<Item = Position> {
+        (0..self.rows)
+            .flat_map(|row| (0..self.columns).map(move |column| Position { row, column }))
+            .filter(|position| self.entity_at(*position).is_none())
     }
 
     pub fn neighbors(&self, position: Position) -> impl Iterator<Item = Position> {

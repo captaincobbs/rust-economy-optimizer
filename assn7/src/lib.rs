@@ -8,3 +8,4 @@ pub mod evaluation;
 pub mod optimizer;
 pub mod simulation;
 pub mod spatial;
+pub mod spatial_search;
